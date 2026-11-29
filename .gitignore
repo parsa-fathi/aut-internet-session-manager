@@ -1,0 +1,17 @@
+# Credentials and local runtime data
+credentials.json
+aut_internet.log
+aut_internet.log.*
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editor / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
