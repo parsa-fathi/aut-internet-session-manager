@@ -19,6 +19,14 @@ It is useful when you need the portal session to be active before a scheduled ta
 - Uses the session-specific logout link and confirms that the previous session has ended before submitting a new login request.
 - Keeps the command-line interface for existing workflows and scripts.
 
+## Screenshots
+
+A preview of the desktop application will appear here.
+
+To add the screenshot, save your image as `docs/screenshots/desktop-app.png` and uncomment the image line below:
+
+<!-- ![AUT Internet Session Manager desktop application](docs/screenshots/desktop-app.png) -->
+
 ## Desktop app (Windows)
 
 ### First launch
