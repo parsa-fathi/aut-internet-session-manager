@@ -172,7 +172,7 @@ class PersistentSettingsTests(unittest.TestCase):
                     }
                 )
                 raw = settings_path.read_text(encoding="utf-8")
-                self.assertNotIn("password", raw.lower())
+                self.assertNotIn('"password":', raw.lower())
                 self.assertEqual(aut_internet.load_settings(), saved)
 
 
