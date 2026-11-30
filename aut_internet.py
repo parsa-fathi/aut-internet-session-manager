@@ -169,6 +169,22 @@ def store_password(username: str, password: str) -> None:
         ) from exc
 
 
+def delete_saved_password(username: str) -> None:
+    """Remove a previously saved password when the user disables remember-password."""
+    if not username:
+        return
+    try:
+        import keyring
+        try:
+            keyring.delete_password(KEYRING_SERVICE, username)
+        except keyring.errors.PasswordDeleteError:
+            pass
+    except Exception as exc:
+        raise PortalError(
+            "Could not remove the saved password from the operating system credential store."
+        ) from exc
+
+
 def apply_settings(settings: dict) -> None:
     """Apply validated settings to the session manager's runtime defaults."""
     global RUN_AT, RETRY_EVERY_MINUTES, REQUEST_TIMEOUT_SECONDS
@@ -522,12 +538,17 @@ def login(
     logger.info("Login successful. The status page confirms an active session.")
 
 
-def refresh_session(logger: logging.Logger) -> None:
+def refresh_session(
+    logger: logging.Logger,
+    credentials: Optional[tuple[str, str]] = None,
+) -> None:
     logger.info("========== Starting session check and refresh ==========")
 
     # Validate credentials before logging out. A missing or malformed local
     # credentials file must never destroy an otherwise valid portal session.
-    username, password = load_credentials()
+    username, password = credentials if credentials is not None else load_credentials()
+    if not username.strip() or not password:
+        raise PortalError("A username and password are required.")
     logger.info("Credentials file validated.")
 
     session = make_session()
@@ -568,8 +589,12 @@ def wait_until(
     return stop_event is None or not stop_event.is_set()
 
 
-def run_daily(logger: logging.Logger, stop_event=None) -> None:
-    """Run the daily scheduler, with an optional event for GUI stop control."""
+def run_daily(
+    logger: logging.Logger,
+    stop_event=None,
+    credentials: Optional[tuple[str, str]] = None,
+) -> None:
+    """Run the daily scheduler, with optional GUI stop control and credentials."""
     hour, minute = parse_run_at(RUN_AT)
     last_successful_date = None
     logger.info("Daily schedule enabled. Run time: %s", RUN_AT)
@@ -592,7 +617,7 @@ def run_daily(logger: logging.Logger, stop_event=None) -> None:
         # Keep retrying at the configured interval until a login is verified.
         while stop_event is None or not stop_event.is_set():
             try:
-                refresh_session(logger)
+                refresh_session(logger, credentials=credentials)
                 last_successful_date = datetime.now().date()
                 break
             except PortalError as exc:
