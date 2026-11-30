@@ -34,7 +34,7 @@ It is useful when you need the portal session to be active before a scheduled ta
 The launcher creates a local `.venv` environment and installs the required packages on the first run. It then opens the desktop app. You can also start it from PowerShell:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe aut_internet_gui.py
+.\.venv\Scripts\python.exe aut_internet_gui.py
 ```
 
 ### Configure the app
@@ -95,19 +95,19 @@ Install the dependencies in a virtual environment:
 
 ```powershell
 py -m venv .venv
-.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 Run a one-time refresh:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe aut_internet.py --now
+.\.venv\Scripts\python.exe aut_internet.py --now
 ```
 
 Run the daily scheduler in a terminal:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe aut_internet.py
+.\.venv\Scripts\python.exe aut_internet.py
 ```
 
 The scheduler stays active in the terminal. If it starts after the configured time, it runs a refresh immediately. If a scheduled refresh fails, it retries at the configured interval until it succeeds or you stop the process with `Ctrl+C`.
@@ -131,13 +131,13 @@ The project uses `requests` for portal communication and `keyring` for operating
 
 | Message or symptom | What to check |
 |---|---|
-| The desktop app does not open | Confirm Python and Tkinter are installed. Run `run_gui.bat` from a terminal to see startup errors. |
-| Password could not be saved | Check that Windows Credential Manager is available, then enter the password again. |
-| Saved password is not found | Open the app, enter the password again, and save it with **Remember password securely** enabled. |
-| `Could not identify the portal response` | Check network access and whether the portal page or authentication flow has changed. |
-| Logout is not confirmed | The program will not continue to login until logout is confirmed. Review the log details. |
-| Login is not confirmed | Check the account identifier, password, account status, and current portal login page. |
-| No run at the expected time | Keep the app or CLI scheduler running and prevent Windows from entering Sleep or Hibernate. |
+| **The desktop app does not open** | Confirm Python and Tkinter are installed. Run `run_gui.bat` from a terminal to see startup errors. |
+| **Password could not be saved** | Check that Windows Credential Manager is available, then enter the password again. |
+| **Saved password is not found** | Open the app, enter the password again, and save it with **Remember password securely** enabled. |
+| **Portal response cannot be identified** | Check network access and whether the portal page or authentication flow has changed. |
+| **Logout is not confirmed** | The program will not continue to login until logout is confirmed. Review the log details. |
+| **Login is not confirmed** | Check the account identifier, password, account status, and current portal login page. |
+| **No run at the expected time** | Keep the app or CLI scheduler running and prevent Windows from entering Sleep or Hibernate. |
 
 The university may change the portal's HTML, form fields, or authentication flow. Such changes may require updates to the script.
 
@@ -148,7 +148,7 @@ The repository includes offline unit tests for login-form parsing, logout-link p
 Run the tests from the project directory:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ## Project structure
