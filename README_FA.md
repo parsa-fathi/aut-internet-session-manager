@@ -34,7 +34,7 @@
 راه‌انداز در اولین اجرا یک محیط مجازی محلی به نام `.venv` می‌سازد و بسته‌های موردنیاز را نصب می‌کند. سپس برنامه دسکتاپ باز می‌شود. همچنین می‌توانید از PowerShell استفاده کنید:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe aut_internet_gui.py
+.\.venv\Scripts\python.exe aut_internet_gui.py
 ```
 
 ### تنظیم برنامه
@@ -97,19 +97,19 @@
 
 ```powershell
 py -m venv .venv
-.\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 اجرای فوری و یک‌باره:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe aut_internet.py --now
+.\.venv\Scripts\python.exe aut_internet.py --now
 ```
 
 اجرای زمان‌بندی‌شده روزانه در ترمینال:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe aut_internet.py
+.\.venv\Scripts\python.exe aut_internet.py
 ```
 
 فرایند زمان‌بندی در ترمینال فعال می‌ماند. اگر برنامه را پس از ساعت تعیین‌شده اجرا کنید، همان لحظه یک بار نشست را نوسازی می‌کند. در صورت شکست، عملیات را با فاصله زمانی تنظیم‌شده تکرار می‌کند تا موفق شود یا آن را متوقف کنید. برای توقف، `Ctrl+C` را فشار دهید.
@@ -134,7 +134,7 @@ py -m venv .venv
 - **برنامه گرافیکی باز نمی‌شود:** نصب Python و Tkinter را بررسی کنید. برای مشاهده خطاهای شروع، فایل `run_gui.bat` را از PowerShell اجرا کنید.
 - **رمز عبور ذخیره نمی‌شود:** مطمئن شوید Windows Credential Manager در دسترس است. سپس رمز را دوباره وارد و تنظیمات را ذخیره کنید.
 - **رمز ذخیره‌شده پیدا نمی‌شود:** برنامه را باز کنید، رمز را دوباره وارد کنید و گزینه `Remember password securely` را فعال نگه دارید.
-- **پیام `Could not identify the portal response` نمایش داده می‌شود:** اتصال شبکه و احتمال تغییر صفحه یا فرایند ورود سامانه را بررسی کنید.
+- **پاسخ سامانه قابل تشخیص نیست:** اتصال شبکه و احتمال تغییر صفحه یا فرایند ورود سامانه را بررسی کنید.
 - **خروج از نشست تأیید نمی‌شود:** برنامه تا تأیید خروج، فرم ورود را ارسال نمی‌کند. جزئیات را در فایل لاگ بررسی کنید.
 - **ورود تأیید نمی‌شود:** شناسه کاربری، رمز عبور، وضعیت حساب و صفحه فعلی ورود سامانه را بررسی کنید.
 - **برنامه در ساعت موردنظر اجرا نمی‌شود:** برنامه گرافیکی یا فرایند زمان‌بندی CLI باید باز بماند. همچنین از Sleep یا Hibernate ویندوز جلوگیری کنید.
@@ -148,7 +148,7 @@ py -m venv .venv
 برای اجرای تست‌ها در پوشه پروژه دستور زیر را اجرا کنید:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ## ساختار پروژه
