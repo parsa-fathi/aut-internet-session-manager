@@ -568,6 +568,10 @@ class InternetManagerApp:
         self.stop_event = threading.Event()
         self._set_buttons(running=True)
         if mode == "once":
+            # A one-time HTTP transaction is allowed to finish safely; Stop
+            # is reserved for the interruptible daily scheduler.
+            self.stop_button.configure(state="disabled")
+        if mode == "once":
             self._set_status("Running now", "Checking the current portal session and refreshing it if needed.", "running")
         else:
             self._set_status(
