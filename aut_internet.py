@@ -567,7 +567,7 @@ def refresh_session(
     username, password = credentials if credentials is not None else load_credentials()
     if not username.strip() or not password:
         raise PortalError("A username and password are required.")
-    logger.info("Credentials file validated.")
+    logger.info("Credentials validated.")
 
     session = make_session()
     try:
