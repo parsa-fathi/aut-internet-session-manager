@@ -176,6 +176,19 @@ class PersistentSettingsTests(unittest.TestCase):
                 self.assertEqual(aut_internet.load_settings(), saved)
 
 
+    def test_cli_refuses_saved_credentials_when_remember_is_disabled(self) -> None:
+        settings = {
+            "username": "student",
+            "remember_password": False,
+        }
+        with mock.patch("aut_internet.load_settings", return_value=settings), mock.patch(
+            "aut_internet.get_saved_password"
+        ) as get_saved_password:
+            with self.assertRaises(aut_internet.PortalError):
+                aut_internet.load_credentials()
+        get_saved_password.assert_not_called()
+
+
 class GuiCredentialInjectionTests(unittest.TestCase):
     def test_refresh_uses_credentials_supplied_by_gui(self) -> None:
         logger = logging.getLogger("gui-credential-injection-test")
