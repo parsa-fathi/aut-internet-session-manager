@@ -82,7 +82,9 @@ class InternetManagerApp:
         self.username_var = tk.StringVar(value=self.settings.get("username", ""))
         self.password_var = tk.StringVar()
         self.show_password_var = tk.BooleanVar(value=False)
-        self.remember_password_var = tk.BooleanVar(value=True)
+        self.remember_password_var = tk.BooleanVar(
+            value=self.settings.get("remember_password", True)
+        )
         self.run_at_var = tk.StringVar(value=self.settings.get("run_at", "00:10"))
         self.retry_var = tk.StringVar(value=str(self.settings.get("retry_every_minutes", 5)))
         self.timeout_var = tk.StringVar(value=str(self.settings.get("request_timeout_seconds", 25)))
@@ -105,6 +107,8 @@ class InternetManagerApp:
         self.root.protocol("WM_DELETE_WINDOW", self.on_close)
 
     def _load_saved_password(self) -> None:
+        if not self.remember_password_var.get():
+            return
         username = self.username_var.get().strip()
         if username:
             try:
@@ -408,9 +412,6 @@ class InternetManagerApp:
             status_body, "CURRENT STATUS", color=self.ACCENT, size=8, weight="bold",
             bg=self.PANEL_ALT,
         ).pack(anchor="w")
-        self._label(
-            status_body, "", size=12, weight="bold", bg=self.PANEL_ALT
-        ).pack_forget()
         self.status_heading = self._label(
             status_body, self.status_var.get(), size=12, weight="bold",
             bg=self.PANEL_ALT,
@@ -504,6 +505,7 @@ class InternetManagerApp:
         return engine.normalize_settings(
             {
                 "username": self.username_var.get(),
+                "remember_password": self.remember_password_var.get(),
                 "run_at": self.run_at_var.get().strip(),
                 "retry_every_minutes": self.retry_var.get(),
                 "request_timeout_seconds": self.timeout_var.get(),
