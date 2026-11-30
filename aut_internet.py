@@ -183,7 +183,13 @@ def delete_saved_password(username: str) -> None:
         import keyring
         try:
             keyring.delete_password(KEYRING_SERVICE, username)
-        except keyring.errors.PasswordDeleteError:
+        except (
+            keyring.errors.PasswordDeleteError,
+            keyring.errors.NoKeyringError,
+        ):
+            # No configured vault means there is nothing this app can remove.
+            # The saved preference is still set to false, so the app will not
+            # read or use a remembered password on the next launch.
             pass
     except Exception as exc:
         raise PortalError(
