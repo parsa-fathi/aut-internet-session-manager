@@ -21,10 +21,6 @@ It is useful when you need the portal session to be active before a scheduled ta
 
 ## Screenshots
 
-A preview of the desktop application will appear here.
-
-The desktop application screenshot:
-
 ![AUT Internet Session Manager desktop application](docs/screenshots/desktop-app.png)
 
 ## Desktop app (Windows)
