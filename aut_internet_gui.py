@@ -514,32 +514,42 @@ class InternetManagerApp:
             }
         )
 
-    def _save_form(self) -> tuple[dict, tuple[str, str]]:
+    def _save_form(
+        self,
+        *,
+        require_credentials: bool = True,
+    ) -> tuple[dict, tuple[str, str]]:
         settings = self._collect_settings()
         username = settings["username"]
         password = self.password_var.get()
-        if not username or not password:
+
+        if require_credentials and (not username or not password):
             raise engine.PortalError("Enter both your username and password.")
 
         # Save preferences first. Never put the password in settings.json.
         settings = engine.save_settings(settings)
-        if self.remember_password_var.get():
-            engine.store_password(username, password)
-        else:
+        password_saved = False
+        if settings["remember_password"]:
+            if username and password:
+                engine.store_password(username, password)
+                password_saved = True
+            elif require_credentials:
+                raise engine.PortalError("Enter both your username and password.")
+        elif username:
             engine.delete_saved_password(username)
 
         engine.apply_settings(settings)
         self.settings = settings
         self.logger.info("Settings saved.")
-        if self.remember_password_var.get():
+        if password_saved:
             self.logger.info("Password saved in the operating system credential store.")
-        else:
-            self.logger.info("Password will be kept only in memory for this app session.")
+        elif not settings["remember_password"]:
+            self.logger.info("Password remembering is disabled; the password is not stored.")
         return settings, (username, password)
 
     def on_save(self) -> None:
         try:
-            self._save_form()
+            self._save_form(require_credentials=False)
         except engine.PortalError as exc:
             messagebox.showerror("Could not save settings", str(exc), parent=self.root)
             return
