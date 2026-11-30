@@ -561,6 +561,15 @@ class InternetManagerApp:
             return
         self._start_worker("schedule", credentials)
 
+    def _safe_after(self, callback, *args) -> None:
+        """Schedule a UI callback unless the window is already closing."""
+        if self.closing:
+            return
+        try:
+            self.root.after(0, callback, *args)
+        except (RuntimeError, tk.TclError):
+            pass
+
     def _start_worker(self, mode: str, credentials: tuple[str, str]) -> None:
         if self.busy:
             return
@@ -592,24 +601,22 @@ class InternetManagerApp:
                     )
             except engine.PortalError as exc:
                 self.logger.error("Operation failed: %s", exc)
-                self.root.after(
-                    0,
+                self._safe_after(
                     lambda message=str(exc): self._set_status(
                         "Operation failed", message, "error"
-                    ),
+                    )
                 )
             except Exception:
                 self.logger.exception("Unexpected application error.")
-                self.root.after(
-                    0,
+                self._safe_after(
                     lambda: self._set_status(
                         "Unexpected error",
                         "An unexpected error occurred. Review the activity log for details.",
                         "error",
-                    ),
+                    )
                 )
             finally:
-                self.root.after(0, self._worker_finished, mode)
+                self._safe_after(self._worker_finished, mode)
 
         self.worker = threading.Thread(
             target=task,
