@@ -10,65 +10,65 @@ It is useful when you need the portal session to be active before a scheduled ta
 
 ## Features
 
-- Checks the portal status page to determine whether the current session is active.
-- If the session is active, uses the session-specific logout link and verifies that the old session has ended.
-- If the session is already logged out, skips the logout step.
-- Retrieves the current login form and preserves its hidden fields and session cookies.
-- Reads the account username and password from a local `credentials.json` file.
-- Verifies authentication by checking the portal status page after login. An HTTP `200` response alone is not considered proof of success.
-- Supports an immediate one-time run or a daily scheduled run.
+- Desktop interface for account details, scheduling, advanced options, and live logs.
+- Saves non-secret preferences locally, so you do not need to edit Python source code.
+- Can store the password in the operating system credential vault through Python Keyring.
+- Supports a one-time refresh or a daily scheduled refresh.
 - Retries failed scheduled refreshes at a configurable interval.
-- Writes English logs to the console and to a rotating `aut_internet.log` file.
+- Checks the portal status page before and after login. An HTTP 200 response alone is not considered proof of success.
+- Uses the session-specific logout link and confirms that the previous session has ended before submitting a new login request.
+- Keeps the command-line interface for existing workflows and scripts.
+
+## Screenshots
+
+![AUT Internet Session Manager desktop application](docs/screenshots/desktop-app.png)
+
+## Desktop app (Windows)
+
+### First launch
+
+1. Install Python 3.10 or newer. Make sure the Python launcher command `py` is available.
+2. Download or clone this repository.
+3. Double-click `run_gui.bat`.
+
+The launcher creates a local `.venv` environment and installs the required packages on the first run. It then opens the desktop app. You can also start it from PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe aut_internet_gui.py
+```
+
+### Configure the app
+
+Enter your portal username and password in the **Account** section. Set the daily time and retry options in **Schedule & behavior**, then choose **Save settings**, **Run once now**, or **Start daily schedule**.
+
+- **Remember password securely:** saves the password in the Windows credential store through the Keyring library. The password is not written to `settings.json`.
+- **Remember password disabled:** the password is kept in the app process memory only. It is not saved for the next launch.
+- **Saved preferences:** username and scheduling options are kept in the local `settings.json` file. This file is ignored by Git.
+- **Activity log:** shows the current operation and is also written to `aut_internet.log`.
+
+The daily scheduler runs inside the app. Keep the app open, and prevent Windows from entering Sleep or Hibernate at the scheduled time. The Stop button ends the scheduler after any in-progress network request finishes.
+
+### Existing credentials file
+
+If you already have a local `credentials.json`, the desktop app can read it and fill in the account fields for migration. After you save the password to the operating system credential store and confirm that it works, delete the old `credentials.json` file yourself. The old file stores the password as plain text.
 
 ## How it works
 
 The script uses Python's `requests.Session` to retain cookies during the portal flow. It sends HTTP requests directly; it does not open a browser or automate mouse and keyboard input.
 
 1. The script checks the portal status page.
-2. If an active session is detected, it requests the session-specific logout URL and checks the status page until logout is confirmed.
-3. It retrieves the portal home page, parses the login form, and keeps the form's hidden fields.
+2. If a session is active, it requests that session's logout URL and checks the status page until logout is confirmed.
+3. It retrieves the portal home page, parses the login form, and keeps its hidden fields.
 4. It submits the configured username and password to the form's HTTPS action URL.
 5. It checks the status page again and reports success only when the portal shows an active session.
 
 If the script cannot confirm that the previous session has ended, it does not submit a new login request during that refresh attempt.
 
-## Requirements
+## Settings and local files
 
-- Python 3.10 or newer.
-- Network access to the AUT internet portal.
-- A valid account that is authorized to use the portal.
+The desktop app stores non-secret preferences in `settings.json`. The password is stored separately in the operating system credential vault when password remembering is enabled. Both `settings.json` and `credentials.json` are excluded by `.gitignore`.
 
-The instructions and command examples in this README are for Windows PowerShell. Windows is the documented environment for this project; other operating systems have not been verified as part of this release.
-
-## Installation
-
-Clone this repository:
-
-```powershell
-git clone https://github.com/parsa-fathi/aut-internet-session-manager.git
-cd aut-internet-session-manager
-```
-
-Create a virtual environment and install the required package:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-The only direct Python dependency is `requests`.
-
-## Configuration
-
-### 1. Create the credentials file
-
-Copy the example file:
-
-```powershell
-Copy-Item credentials.example.json credentials.json
-```
-
-Open `credentials.json` and enter the username and password used on the university portal login page:
+The old command-line credential file is still supported. To use the CLI without the desktop app, create `credentials.json`:
 
 ```json
 {
@@ -77,99 +77,78 @@ Open `credentials.json` and enter the username and password used on the universi
 }
 ```
 
-Use the account identifier in the same format that you normally enter on the portal. Do not add a domain suffix unless the portal requires it for your account.
+This legacy file stores the password as plain text. Protect it, never share it, and do not commit it to Git. Check `git status` before pushing changes. `.gitignore` does not remove a file that has already been committed.
 
-**Security:** `credentials.json` stores the password as plain text. Keep the file on your own computer, protect access to it, and never send it to anyone or commit it to Git. The repository's `.gitignore` excludes this file, but you should still check `git status` before committing or pushing changes. `.gitignore` does not remove a file that has already been committed.
-
-### 2. Set the schedule
-
-Open `aut_internet.py` and edit the settings near the top of the file:
+The schedule uses the computer's local clock and 24-hour `HH:MM` format. Default values are:
 
 | Setting | Default | Description |
 |---|---:|---|
-| `RUN_AT` | `"00:10"` | Daily refresh time, using the computer's local 24-hour `HH:MM` clock. |
-| `RETRY_EVERY_MINUTES` | `5` | Delay before retrying a failed scheduled refresh. |
-| `REQUEST_TIMEOUT_SECONDS` | `25` | Timeout for each HTTP request. |
-| `LOGOUT_VERIFY_ATTEMPTS` | `6` | Status checks performed after each logout request. |
-| `LOGOUT_VERIFY_INTERVAL_SECONDS` | `2` | Delay between logout verification checks. |
+| **Daily run time** | `00:10` | Time for the daily refresh. |
+| **Retry interval** | `5` minutes | Delay before retrying a failed scheduled refresh. |
+| **Request timeout** | `25` seconds | Timeout for each HTTP request. |
+| **Logout checks** | `6` | Status checks after a logout request. |
+| **Check interval** | `2` seconds | Delay between logout verification checks. |
 
-For example, if your download manager is scheduled to start at `00:30`, you could set `RUN_AT = "00:20"` to give the script time to refresh and verify the session. Choose a suitable gap for your network conditions.
+## Command-line usage
 
-The schedule uses the computer's local clock. The script does not change the system time or time zone.
+Install the dependencies in a virtual environment:
 
-## Usage
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-### Run once immediately
-
-Use this for the first test after configuration:
+Run a one-time refresh:
 
 ```powershell
 .\.venv\Scripts\python.exe aut_internet.py --now
 ```
 
-The script performs one refresh attempt and exits. In this mode, it does not wait for the daily schedule or retry automatically after a failure.
-
-### Run the daily scheduler
+Run the daily scheduler in a terminal:
 
 ```powershell
 .\.venv\Scripts\python.exe aut_internet.py
 ```
 
-Keep the process running. The script waits until `RUN_AT`, refreshes the session, and schedules the next run for the following day after a successful refresh.
-
-**Startup behavior:** if you start the scheduler after the configured time, it runs a refresh immediately. This behavior applies each time the process is started after that day's scheduled time; the script does not persist a previous run's success across process restarts.
-
-If a scheduled refresh fails, the script logs the error and retries after `RETRY_EVERY_MINUTES` until the refresh succeeds or you stop the process. Press `Ctrl+C` to stop it.
+The scheduler stays active in the terminal. If it starts after the configured time, it runs a refresh immediately. If a scheduled refresh fails, it retries at the configured interval until it succeeds or you stop the process with `Ctrl+C`.
 
 ## Logs
 
-Logs are written to:
+Logs are written to the app's activity panel (desktop app), the terminal (CLI), and `aut_internet.log`. The log file rotates at approximately 1 MB and keeps up to three backup files. The session-specific token in the normal logout-response URL summary is replaced with `<redacted>`.
 
-- The terminal window.
-- `aut_internet.log` in the project directory.
+Review logs before sharing them. Never share your password, `credentials.json`, session cookies, or unredacted session URLs.
 
-The log file rotates at approximately 1 MB and keeps up to three backup files. The session-specific token in the normal logout-response URL summary is replaced with `<redacted>`. Review logs before sharing them, and remove personal or sensitive information.
+## Requirements
 
-Never share your password, `credentials.json`, session cookies, or unredacted session URLs.
+- Python 3.10 or newer.
+- Windows for the documented desktop workflow.
+- Network access to the AUT internet portal.
+- A valid account that is authorized to use the portal.
 
-## Running an overnight download
-
-1. Set `RUN_AT` a few minutes before the download manager's planned start time.
-2. Start the daily scheduler before leaving the computer unattended.
-3. Connect the computer to power.
-4. Configure Windows so it does not enter Sleep or Hibernate during the scheduled time and download.
-5. Before the download starts, check the log for:
-
-   ```text
-   Login successful. The status page confirms an active session.
-   ```
-
-The Python process must remain running. Closing its terminal or shutting down the computer stops the scheduler. A sleeping computer cannot run the refresh at the scheduled time.
-
-This utility only manages the portal session. It cannot prevent Wi-Fi disconnections or network outages, keep the computer awake, start or control a download manager, or guarantee that a download will finish.
+The project uses `requests` for portal communication and `keyring` for operating-system credential storage. The desktop interface uses Python's built-in Tkinter library.
 
 ## Troubleshooting
 
 | Message or symptom | What to check |
 |---|---|
-| `Credentials file not found` | Copy `credentials.example.json` to `credentials.json` and fill in both fields. |
-| `Username or password is not configured` | Check that the JSON is valid and that the example values have been replaced. |
-| `Could not identify the portal response` | Check network access and whether the portal page or authentication flow has changed. |
-| Logout is not confirmed | The script will not continue to login until logout is confirmed. Review the HTTP status and final page in the log. |
-| Login is not confirmed | Check the account identifier, password, account status, and current portal login page. |
-| Network or timeout errors | Check Wi-Fi and internet access. Scheduled mode retries after the configured interval. |
-| No run at the expected time | Confirm that the Python process is still running and Windows has not entered Sleep or Hibernate. |
+| **The desktop app does not open** | Confirm Python and Tkinter are installed. Run `run_gui.bat` from a terminal to see startup errors. |
+| **Password could not be saved** | Check that Windows Credential Manager is available, then enter the password again. |
+| **Saved password is not found** | Open the app, enter the password again, and save it with **Remember password securely** enabled. |
+| **Portal response cannot be identified** | Check network access and whether the portal page or authentication flow has changed. |
+| **Logout is not confirmed** | The program will not continue to login until logout is confirmed. Review the log details. |
+| **Login is not confirmed** | Check the account identifier, password, account status, and current portal login page. |
+| **No run at the expected time** | Keep the app or CLI scheduler running and prevent Windows from entering Sleep or Hibernate. |
 
 The university may change the portal's HTML, form fields, or authentication flow. Such changes may require updates to the script.
 
 ## Tests
 
-The repository includes 12 offline unit tests for login-form parsing, logout-link parsing, URL validation, logout-token redaction, credentials validation, and schedule parsing. These tests do not connect to the university portal and do not verify real account authentication.
+The repository includes offline unit tests for login-form parsing, logout-link parsing, URL safety, token redaction, credentials validation, schedule parsing, saved settings, and GUI credential injection. The tests do not connect to the university portal or verify real account authentication.
 
 Run the tests from the project directory:
 
 ```powershell
-py -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ## Project structure
@@ -177,6 +156,8 @@ py -m unittest discover -s tests -v
 ```text
 aut-internet-session-manager/
 ├── aut_internet.py
+├── aut_internet_gui.py
+├── run_gui.bat
 ├── credentials.example.json
 ├── requirements.txt
 ├── README.md

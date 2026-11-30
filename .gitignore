@@ -1,5 +1,6 @@
 # Credentials and local runtime data
 credentials.json
+settings.json
 aut_internet.log
 aut_internet.log.*
 

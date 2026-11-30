@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
 
-- Reworked the English README for end users and removed repository-creation instructions.
-- Updated the Persian README to match the revised installation, configuration, usage, and security guidance.
-- Corrected the documented scheduler startup behavior: a new process started after `RUN_AT` runs immediately; previous successes are not persisted across process restarts.
-- Clarified the tested/documented platform scope and the limits of the offline test suite.
+## [1.1.0] - 2026-11-30
 
-## 1.0.0 - 2026-11-29
+- Added a Windows desktop interface for account configuration, saved preferences, one-time refresh, daily scheduling, stop control, and live logs.
+- Added a one-click Windows launcher that creates a virtual environment and installs dependencies on first launch.
+- Added persistent non-secret settings in an ignored local settings file.
+- Added operating-system credential storage for remembered passwords through Python Keyring.
+- Preserved compatibility with the legacy credentials.json file and the command-line interface.
+- Added offline tests for settings validation, password-free settings persistence, and GUI-supplied credentials.
+- Updated English and Persian documentation for the desktop workflow and credential handling.
+
+## [1.0.0] - 2026-11-29
 
 - Added the initial session refresh utility for the AUT internet portal.
 - Added scheduled and one-time execution modes, status verification, retry handling, and English logging.
