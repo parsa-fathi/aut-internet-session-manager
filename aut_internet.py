@@ -58,6 +58,7 @@ KEYRING_SERVICE = "AUT Internet Session Manager"
 
 DEFAULT_SETTINGS = {
     "username": "",
+    "remember_password": True,
     "run_at": RUN_AT,
     "retry_every_minutes": RETRY_EVERY_MINUTES,
     "request_timeout_seconds": REQUEST_TIMEOUT_SECONDS,
@@ -78,6 +79,11 @@ def normalize_settings(data: dict) -> dict:
     if not isinstance(username, str):
         raise PortalError("Username in settings must be a string.")
     settings["username"] = username.strip()
+
+    remember_password = settings.get("remember_password", True)
+    if not isinstance(remember_password, bool):
+        raise PortalError("remember_password must be true or false.")
+    settings["remember_password"] = remember_password
 
     run_at = settings.get("run_at", RUN_AT)
     if not isinstance(run_at, str):
@@ -314,6 +320,12 @@ def load_credentials() -> tuple[str, str]:
     """Load credentials from the OS vault; support the old JSON file as fallback."""
     settings = load_settings()
     username = settings.get("username", "").strip()
+
+    if not settings.get("remember_password", True):
+        raise PortalError(
+            "Password remembering is disabled in the saved settings. "
+            "Open the desktop app to enter the password for this session."
+        )
 
     if username:
         try:
