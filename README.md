@@ -23,9 +23,9 @@ It is useful when you need the portal session to be active before a scheduled ta
 
 A preview of the desktop application will appear here.
 
-To add the screenshot, save your image as `docs/screenshots/desktop-app.png` and uncomment the image line below:
+The desktop application screenshot:
 
-<!-- ![AUT Internet Session Manager desktop application](docs/screenshots/desktop-app.png) -->
+![AUT Internet Session Manager desktop application](docs/screenshots/desktop-app.png)
 
 ## Desktop app (Windows)
 
