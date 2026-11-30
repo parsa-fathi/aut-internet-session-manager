@@ -83,11 +83,11 @@ The schedule uses the computer's local clock and 24-hour `HH:MM` format. Default
 
 | Setting | Default | Description |
 |---|---:|---|
-| Daily run time | `00:10` | Time for the daily refresh. |
-| Retry interval | `5` minutes | Delay before retrying a failed scheduled refresh. |
-| Request timeout | `25` seconds | Timeout for each HTTP request. |
-| Logout checks | `6` | Status checks after a logout request. |
-| Check interval | `2` seconds | Delay between logout verification checks. |
+| **Daily run time** | `00:10` | Time for the daily refresh. |
+| **Retry interval** | `5` minutes | Delay before retrying a failed scheduled refresh. |
+| **Request timeout** | `25` seconds | Timeout for each HTTP request. |
+| **Logout checks** | `6` | Status checks after a logout request. |
+| **Check interval** | `2` seconds | Delay between logout verification checks. |
 
 ## Command-line usage
 
