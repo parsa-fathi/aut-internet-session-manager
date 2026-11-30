@@ -51,6 +51,136 @@ BASE_DIR = Path(__file__).resolve().parent
 CREDENTIALS_FILE = BASE_DIR / "credentials.json"
 LOG_FILE = BASE_DIR / "aut_internet.log"
 
+
+# User preferences are stored locally. Passwords are stored in the OS credential vault.
+SETTINGS_FILE = BASE_DIR / "settings.json"
+KEYRING_SERVICE = "AUT Internet Session Manager"
+
+DEFAULT_SETTINGS = {
+    "username": "",
+    "run_at": RUN_AT,
+    "retry_every_minutes": RETRY_EVERY_MINUTES,
+    "request_timeout_seconds": REQUEST_TIMEOUT_SECONDS,
+    "logout_verify_attempts": LOGOUT_VERIFY_ATTEMPTS,
+    "logout_verify_interval_seconds": LOGOUT_VERIFY_INTERVAL_SECONDS,
+}
+
+
+def normalize_settings(data: dict) -> dict:
+    """Validate and normalize the non-secret application settings."""
+    if not isinstance(data, dict):
+        raise PortalError("Settings must be stored as a JSON object.")
+
+    settings = dict(DEFAULT_SETTINGS)
+    settings.update(data)
+
+    username = settings.get("username", "")
+    if not isinstance(username, str):
+        raise PortalError("Username in settings must be a string.")
+    settings["username"] = username.strip()
+
+    run_at = settings.get("run_at", RUN_AT)
+    if not isinstance(run_at, str):
+        raise PortalError("The daily run time must be text in HH:MM format.")
+    settings["run_at"] = run_at.strip()
+    parse_run_at(settings["run_at"])
+
+    ranges = {
+        "retry_every_minutes": (1, 1440),
+        "request_timeout_seconds": (1, 300),
+        "logout_verify_attempts": (1, 20),
+        "logout_verify_interval_seconds": (0, 60),
+    }
+    for key, (minimum, maximum) in ranges.items():
+        value = settings.get(key)
+        if isinstance(value, bool):
+            raise PortalError(f"{key} must be a whole number.")
+        try:
+            number = int(value)
+        except (TypeError, ValueError) as exc:
+            raise PortalError(f"{key} must be a whole number.") from exc
+        if str(value).strip() not in {str(number), f"+{number}"}:
+            raise PortalError(f"{key} must be a whole number.")
+        if not minimum <= number <= maximum:
+            raise PortalError(
+                f"{key} must be between {minimum} and {maximum}."
+            )
+        settings[key] = number
+
+    return settings
+
+
+def load_settings() -> dict:
+    """Load saved preferences, or return defaults on first launch."""
+    if not SETTINGS_FILE.exists():
+        return dict(DEFAULT_SETTINGS)
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PortalError(f"Could not read settings.json: {exc}") from exc
+    return normalize_settings(data)
+
+
+def save_settings(data: dict) -> dict:
+    """Persist preferences without storing the account password."""
+    settings = normalize_settings(data)
+    temporary_file = SETTINGS_FILE.with_name(SETTINGS_FILE.name + ".tmp")
+    try:
+        temporary_file.write_text(
+            json.dumps(settings, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        temporary_file.replace(SETTINGS_FILE)
+    except OSError as exc:
+        try:
+            temporary_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise PortalError(f"Could not save settings.json: {exc}") from exc
+    return settings
+
+
+def get_saved_password(username: str) -> Optional[str]:
+    """Read a password from the operating system's credential store."""
+    try:
+        import keyring
+        return keyring.get_password(KEYRING_SERVICE, username)
+    except Exception as exc:
+        raise PortalError(
+            "The operating system credential store is not available. "
+            "Install the requirements and try again."
+        ) from exc
+
+
+def store_password(username: str, password: str) -> None:
+    """Save a password in the operating system's credential store."""
+    if not username or not password:
+        raise PortalError("A username and password are required.")
+    try:
+        import keyring
+        keyring.set_password(KEYRING_SERVICE, username, password)
+        saved = keyring.get_password(KEYRING_SERVICE, username)
+        if saved != password:
+            raise RuntimeError("Credential store did not confirm the saved value.")
+    except Exception as exc:
+        raise PortalError(
+            "Could not save the password in the operating system credential store. "
+            "Check that Windows Credential Manager is available."
+        ) from exc
+
+
+def apply_settings(settings: dict) -> None:
+    """Apply validated settings to the session manager's runtime defaults."""
+    global RUN_AT, RETRY_EVERY_MINUTES, REQUEST_TIMEOUT_SECONDS
+    global LOGOUT_VERIFY_ATTEMPTS, LOGOUT_VERIFY_INTERVAL_SECONDS
+    values = normalize_settings(settings)
+    RUN_AT = values["run_at"]
+    RETRY_EVERY_MINUTES = values["retry_every_minutes"]
+    REQUEST_TIMEOUT_SECONDS = values["request_timeout_seconds"]
+    LOGOUT_VERIFY_ATTEMPTS = values["logout_verify_attempts"]
+    LOGOUT_VERIFY_INTERVAL_SECONDS = values["logout_verify_interval_seconds"]
+
+
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -126,20 +256,20 @@ def setup_logging() -> logging.Logger:
         LOG_FILE, maxBytes=1_000_000, backupCount=3, encoding="utf-8"
     )
     file_handler.setFormatter(formatter)
-    console_handler = logging.StreamHandler(sys.stdout)
-    console_handler.setFormatter(formatter)
+    if sys.stdout is not None:
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setFormatter(formatter)
+        logger.addHandler(console_handler)
 
     logger.addHandler(file_handler)
-    logger.addHandler(console_handler)
     return logger
 
 
-def load_credentials() -> tuple[str, str]:
+def load_credentials_from_file() -> tuple[str, str]:
+    """Read the legacy credentials.json file for backward compatibility."""
     if not CREDENTIALS_FILE.exists():
         raise PortalError(
-            f"Credentials file not found: {CREDENTIALS_FILE}\n"
-            "Rename credentials.example.json to credentials.json "
-            "and enter your username and password."
+            "No account is configured. Enter your username and password in the desktop app."
         )
 
     try:
@@ -160,10 +290,36 @@ def load_credentials() -> tuple[str, str]:
     username = username_value.strip()
     password = password_value
     if not username or not password or username == "YOUR_USERNAME" or password == "YOUR_PASSWORD":
-        raise PortalError(
-            "Username or password is not configured in credentials.json."
-        )
+        raise PortalError("Username or password is not configured.")
     return username, password
+
+
+def load_credentials() -> tuple[str, str]:
+    """Load credentials from the OS vault; support the old JSON file as fallback."""
+    settings = load_settings()
+    username = settings.get("username", "").strip()
+
+    if username:
+        try:
+            password = get_saved_password(username)
+        except PortalError:
+            password = None
+            if not CREDENTIALS_FILE.exists():
+                raise
+        if password:
+            return username, password
+
+        # A matching legacy file can be used until the desktop app migrates it.
+        if CREDENTIALS_FILE.exists():
+            legacy_username, legacy_password = load_credentials_from_file()
+            if legacy_username == username:
+                return legacy_username, legacy_password
+        raise PortalError(
+            "The saved password was not found in the operating system credential store. "
+            "Open the desktop app and enter the password again."
+        )
+
+    return load_credentials_from_file()
 
 
 def make_session() -> requests.Session:
@@ -393,22 +549,33 @@ def parse_run_at(value: str) -> tuple[int, int]:
         raise PortalError("RUN_AT must use the 24-hour HH:MM format, for example 00:10.") from exc
 
 
-def wait_until(target: datetime, logger: logging.Logger) -> None:
+def wait_until(
+    target: datetime,
+    logger: logging.Logger,
+    stop_event=None,
+) -> bool:
+    """Wait for a target time. Return False when a caller requests a stop."""
     seconds = max(0.0, (target - datetime.now()).total_seconds())
     if seconds > 0:
         logger.info("Next scheduled run: %s", target.strftime("%Y-%m-%d %H:%M"))
     while seconds > 0:
-        time.sleep(min(seconds, 30.0))
+        if stop_event is not None:
+            if stop_event.wait(min(seconds, 30.0)):
+                return False
+        else:
+            time.sleep(min(seconds, 30.0))
         seconds = max(0.0, (target - datetime.now()).total_seconds())
+    return stop_event is None or not stop_event.is_set()
 
 
-def run_daily(logger: logging.Logger) -> None:
+def run_daily(logger: logging.Logger, stop_event=None) -> None:
+    """Run the daily scheduler, with an optional event for GUI stop control."""
     hour, minute = parse_run_at(RUN_AT)
     last_successful_date = None
     logger.info("Daily schedule enabled. Run time: %s", RUN_AT)
-    logger.info("Press Ctrl+C to stop.")
+    logger.info("The scheduler is running. Use Stop in the app to end it.")
 
-    while True:
+    while stop_event is None or not stop_event.is_set():
         now = datetime.now()
         target = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
 
@@ -419,10 +586,11 @@ def run_daily(logger: logging.Logger) -> None:
             if last_successful_date == now.date():
                 target += timedelta(days=1)
 
-        wait_until(target, logger)
+        if not wait_until(target, logger, stop_event):
+            break
 
         # Keep retrying at the configured interval until a login is verified.
-        while True:
+        while stop_event is None or not stop_event.is_set():
             try:
                 refresh_session(logger)
                 last_successful_date = datetime.now().date()
@@ -432,7 +600,13 @@ def run_daily(logger: logging.Logger) -> None:
                 logger.warning(
                     "Retrying in %d minutes.", RETRY_EVERY_MINUTES
                 )
-                time.sleep(RETRY_EVERY_MINUTES * 60)
+                if stop_event is not None:
+                    if stop_event.wait(RETRY_EVERY_MINUTES * 60):
+                        break
+                else:
+                    time.sleep(RETRY_EVERY_MINUTES * 60)
+
+    logger.info("Daily scheduler stopped.")
 
 
 def main() -> int:
@@ -448,6 +622,8 @@ def main() -> int:
     logger = setup_logging()
 
     try:
+        # Apply saved preferences before running in either CLI or GUI mode.
+        apply_settings(load_settings())
         # Validate the time setting even when using --now.
         parse_run_at(RUN_AT)
         if args.now:
